@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bot Dashboard</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --panel: #171a23;
+    --panel-border: #262a37;
+    --accent: #5865F2; /* discord blurple */
+    --accent-glow: rgba(88, 101, 242, 0.35);
+    --text: #e6e8ef;
+    --muted: #8b8fa3;
+    --good: #3ba55d;
+    --bad: #ed4245;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at top left, #171a2b, #0b0c11 60%);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    padding: 32px;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  h1 {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    background: rgba(59, 165, 93, 0.12);
+    color: var(--good);
+    border: 1px solid rgba(59, 165, 93, 0.3);
+  }
+  .status-pill.offline {
+    background: rgba(237, 66, 69, 0.12);
+    color: var(--bad);
+    border-color: rgba(237, 66, 69, 0.3);
+  }
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 8px currentColor;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .card:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+  }
+  .card .label {
+    color: var(--muted);
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+  }
+  .card .value {
+    font-size: 30px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .card .accent-bar {
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+  }
+  .panels {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 800px) {
+    .panels { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  .panel h2 {
+    font-size: 15px;
+    margin: 0 0 14px 0;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 6px; }
+  th { color: var(--muted); font-weight: 500; border-bottom: 1px solid var(--panel-border); }
+  td { border-bottom: 1px solid rgba(255,255,255,0.03); }
+  tr:last-child td { border-bottom: none; }
+  .cmd-log {
+    list-style: none;
+    margin: 0; padding: 0;
+    max-height: 260px;
+    overflow-y: auto;
+  }
+  .cmd-log li {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 4px;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    font-size: 13.5px;
+  }
+  .cmd-log .name { color: var(--accent); font-weight: 600; }
+  .cmd-log .time { color: var(--muted); }
+  .empty-state {
+    color: var(--muted);
+    font-size: 13.5px;
+    padding: 12px 4px;
+  }
+  footer {
+    margin-top: 20px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🤖 Bot Dashboard</h1>
+  <div id="status" class="status-pill offline">
+    <span class="status-dot"></span>
+    <span id="status-text">Connecting…</span>
+  </div>
+</header>
+
+<div class="grid">
+  <div class="card">
+    <div class="accent-bar"></div>
+    <div class="label">Servers</div>
+    <div class="value" id="stat-guilds">–</div>
+  </div>
+  <div class="card">
+    <div class="accent-bar"></div>
+    <div class="label">Total Members</div>
+    <div class="value" id="stat-members">–</div>
+  </div>
+  <div class="card">
+    <div class="accent-bar"></div>
+    <div class="label">Latency</div>
+    <div class="value" id="stat-latency">–</div>
+  </div>
+  <div class="card">
+    <div class="accent-bar"></div>
+    <div class="label">Uptime</div>
+    <div class="value" id="stat-uptime">–</div>
+  </div>
+  <div class="card">
+    <div class="accent-bar"></div>
+    <div class="label">Commands Run</div>
+    <div class="value" id="stat-commands">–</div>
+  </div>
+</div>
+
+<div class="panels">
+  <div class="panel">
+    <h2>Top Servers</h2>
+    <table>
+      <thead><tr><th>Server</th><th style="text-align:right">Members</th></tr></thead>
+      <tbody id="guild-table"><tr><td colspan="2" class="empty-state">Loading…</td></tr></tbody>
+    </table>
+  </div>
+  <div class="panel">
+    <h2>Recent Commands</h2>
+    <ul class="cmd-log" id="cmd-log">
+      <li class="empty-state">No commands run yet.</li>
+    </ul>
+  </div>
+</div>
+
+<footer>Auto-refreshing every 3 seconds</footer>
+
+<script>
+const REFRESH_MS = 3000;
+
+function formatUptime(seconds) {
+  if (!seconds) return "0s";
+  const d = Math.floor(seconds / 86400);
+  const h = Math.floor((seconds % 86400) / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = Math.floor(seconds % 60);
+  const parts = [];
+  if (d) parts.push(`${d}d`);
+  if (h) parts.push(`${h}h`);
+  if (m) parts.push(`${m}m`);
+  if (!d && !h) parts.push(`${s}s`);
+  return parts.join(" ");
+}
+
+function formatTime(iso) {
+  const d = new Date(iso);
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+async function refresh() {
+  const statusPill = document.getElementById('status');
+  const statusText = document.getElementById('status-text');
+
+  try {
+    const res = await fetch('/api/stats', { cache: 'no-store' });
+    if (!res.ok) throw new Error('bad response');
+    const data = await res.json();
+
+    if (data.online) {
+      statusPill.classList.remove('offline');
+      statusText.textContent = data.bot_name ? `Online — ${data.bot_name}` : 'Online';
+    } else {
+      statusPill.classList.add('offline');
+      statusText.textContent = 'Offline';
+    }
+
+    document.getElementById('stat-guilds').textContent = data.guild_count ?? '–';
+    document.getElementById('stat-members').textContent = (data.member_count ?? 0).toLocaleString();
+    document.getElementById('stat-latency').textContent = data.latency_ms != null ? `${data.latency_ms}ms` : '–';
+    document.getElementById('stat-uptime').textContent = formatUptime(data.uptime_seconds);
+    document.getElementById('stat-commands').textContent = (data.commands_run ?? 0).toLocaleString();
+
+    // Guild table
+    const guildTable = document.getElementById('guild-table');
+    if (data.guilds && data.guilds.length) {
+      guildTable.innerHTML = data.guilds.map(g =>
+        `<tr><td>${escapeHtml(g.name)}</td><td style="text-align:right">${(g.members ?? 0).toLocaleString()}</td></tr>`
+      ).join('');
+    } else {
+      guildTable.innerHTML = `<tr><td colspan="2" class="empty-state">No servers yet.</td></tr>`;
+    }
+
+    // Command log
+    const cmdLog = document.getElementById('cmd-log');
+    if (data.recent_commands && data.recent_commands.length) {
+      cmdLog.innerHTML = data.recent_commands.map(c =>
+        `<li><span class="name">/${escapeHtml(c.name)}</span><span class="time">${formatTime(c.ts)}</span></li>`
+      ).join('');
+    } else {
+      cmdLog.innerHTML = `<li class="empty-state">No commands run yet.</li>`;
+    }
+
+  } catch (err) {
+    statusPill.classList.add('offline');
+    statusText.textContent = 'Unreachable';
+  }
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+refresh();
+setInterval(refresh, REFRESH_MS);
+</script>
+
+</body>
+</html>
